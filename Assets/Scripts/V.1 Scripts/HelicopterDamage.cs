@@ -4,14 +4,25 @@ using System.Collections;
 
 public class HelicopterDamage : MonoBehaviour
 {
+    // --- OLD MANAGER VARIABLE REMOVED FROM HERE --- 
+
     [Header("Helicopter Parts")]
     public GameObject tailSection;
     public GameObject fuselageSection;
     public GameObject mainBodySection;
 
-    [Header("Audio")] // --- NEW SECTION ---
-    public AudioSource sfxSource;   // The speaker on the helicopter
-    public AudioClip crashSound;    // The sound file (Bang!)
+    [Header("Visual Effects")]
+    public GameObject tailExplosionVFX;      
+    public GameObject fuselageExplosionVFX;  
+    public GameObject fatalExplosionVFX;     
+
+    [Header("Persistent Body Damage")] 
+    public GameObject firstHitBodyVFX;       
+    public GameObject secondHitBodyVFX;      
+
+    [Header("Audio")]
+    public AudioSource sfxSource;   
+    public AudioClip crashSound;    
 
     [Header("Settings")]
     public float restartDelay = 3.0f;
@@ -21,44 +32,65 @@ public class HelicopterDamage : MonoBehaviour
 
     void Start()
     {
-        // Automatically find the Audio Source on this object
         if (sfxSource == null)
         {
             sfxSource = GetComponent<AudioSource>();
         }
+
+        // --- OLD FIND CODE REMOVED ---
+        // We don't need to look for anything here anymore.
+        // The RestartGame singleton is global, so we just call it when we need it.
     }
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (isDead || !collision.gameObject.CompareTag("Ball")) return;
+        if (isDead) return;
 
-        // --- NEW: Play Sound ---
+        if (!collision.gameObject.CompareTag("Ball") && !collision.gameObject.CompareTag("Boss"))
+        {
+            return;
+        }
+
         if (sfxSource != null && crashSound != null)
         {
-            // PlayOneShot allows sounds to overlap (so 2 hits = 2 sounds)
             sfxSource.PlayOneShot(crashSound);
         }
-        // -----------------------
 
         hitCount++;
 
         if (hitCount == 1)
         {
+            SpawnAndAttachVFX(tailExplosionVFX, tailSection);
             DetachPart(tailSection);
+            SpawnAndAttachVFX(firstHitBodyVFX, mainBodySection);
         }
         else if (hitCount == 2)
         {
+            SpawnAndAttachVFX(fuselageExplosionVFX, fuselageSection);
             DetachPart(fuselageSection);
+            SpawnAndAttachVFX(secondHitBodyVFX, mainBodySection);
         }
         else if (hitCount >= 3)
         {
+            if (fatalExplosionVFX != null)
+            {
+                Instantiate(fatalExplosionVFX, transform.position, Quaternion.identity);
+            }
+
             DetachPart(mainBodySection);
             StartCoroutine(GameOverSequence());
         }
     }
 
-    // ... (Keep the rest of your DetachPart and GameOverSequence code exactly the same) ...
-    // Below is just the DetachPart function for reference if you need to copy-paste the whole file
+    void SpawnAndAttachVFX(GameObject vfxPrefab, GameObject attachTarget)
+    {
+        if (vfxPrefab != null && attachTarget != null)
+        {
+            GameObject vfx = Instantiate(vfxPrefab, transform.position, Quaternion.identity);
+            vfx.transform.SetParent(attachTarget.transform);
+        }
+    }
+
     void DetachPart(GameObject part)
     {
         if (part == null) return;
@@ -86,7 +118,20 @@ public class HelicopterDamage : MonoBehaviour
     {
         isDead = true;
         Debug.Log("GAME OVER");
+        
         yield return new WaitForSeconds(restartDelay);
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+
+        // --- NEW LOGIC ---
+        // We talk directly to the global RestartGame script
+        if (RestartGame.instance != null)
+        {
+            RestartGame.instance.TriggerGameOver();
+        }
+        else
+        {
+            // Fallback: Just restart if the Manager is missing
+            Debug.LogWarning("RestartGame instance not found. Reloading scene...");
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
     }
 }

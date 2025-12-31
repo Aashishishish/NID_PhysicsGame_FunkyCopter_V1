@@ -21,7 +21,7 @@ public class AutoFlipper : MonoBehaviour
     // We use OnCollisionEnter so it reacts EXACTLY when the ball touches it
     void OnCollisionEnter(Collision collision)
     {
-        if (collision.gameObject.CompareTag("Ball")) // Make sure your ball has the tag "Ball"
+        if (collision.gameObject.CompareTag("Ball") || collision.gameObject.CompareTag("Boss")) // Make sure your ball has the tag "Ball"
         {
             StopAllCoroutines(); // Reset if hit twice quickly
             StartCoroutine(FlipPaddle());

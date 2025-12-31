@@ -5,6 +5,8 @@ TagManager:
   serializedVersion: 3
   tags:
   - Ball
+  - Player for Ball Explosion
+  - Boss
   layers:
   - Default
   - TransparentFX
