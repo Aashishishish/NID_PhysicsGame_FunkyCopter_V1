@@ -9,7 +9,7 @@ public class BallShooter : MonoBehaviour
 
     // (Audio slots removed from here)
 
-    public float timeBetweenSpawns = 10f;
+    public float timeBetweenSpawns = 5f;
     private float timer = 0f;
     private int explosionCount = 0;
 

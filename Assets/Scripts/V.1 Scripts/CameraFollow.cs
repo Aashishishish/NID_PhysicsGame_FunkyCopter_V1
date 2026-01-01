@@ -1,5 +1,6 @@
 using UnityEngine;
 
+//Camera follow script and Camera Shake
 public class CameraFollow : MonoBehaviour
 {
     [Header("Target")]
@@ -10,13 +11,26 @@ public class CameraFollow : MonoBehaviour
     public Vector3 offset; 
 
     [Header("Boundary Limits")]
-    // Set these in the Inspector to match the floor and wall positions
-    public float minHeight = 2f;    // The lowest Y the camera can go
-    public float maxHeight = 20f;   // The highest Y the camera can go
-    public float minZ = -15f;       // The furthest 'Left' the camera can go
-    public float maxZ = 15f;        // The furthest 'Right' the camera can go
+    public float minHeight = 2f;    
+    public float maxHeight = 20f;   
+    public float minZ = -15f;       
+    public float maxZ = 15f;        
 
+    [Header("Screen Shake")]
+   
+    public float shakeFrequency = 20f; 
+    
     private Vector3 currentVelocity;
+    private Vector3 logicalPosition; 
+
+    private float currentShakeDuration = 0f;
+    //We need to remember the starting total time to calculate percentage
+    private float totalShakeDuration = 0f; 
+    private float currentShakePower = 0f;
+
+    private float constantShakePower = 0f;
+
+    private float noiseSeed;
 
     void Start()
     {
@@ -24,28 +38,73 @@ public class CameraFollow : MonoBehaviour
         {
             offset = transform.position - target.position;
         }
+
+        logicalPosition = transform.position;
+        noiseSeed = Random.Range(0f, 100f);
+    }
+
+    public void TriggerShake(float duration, float magnitude)
+    {
+        currentShakeDuration = duration;
+        // SAVE THE TOTAL DURATION
+        totalShakeDuration = duration; 
+        currentShakePower = magnitude;
+        noiseSeed += 1.0f; 
+    }
+
+    public void StartConstantShake(float magnitude)
+    {
+        constantShakePower = magnitude;
+    }
+
+    public void StopConstantShake()
+    {
+        constantShakePower = 0f;
     }
 
     void LateUpdate()
     {
         if (target == null) return;
 
-        // 1. Define where the camera WANTS to be
+        // Logical Position (Smooth Follow)
         Vector3 targetPosition = target.position + offset;
-
-        // 2. Lock the X axis (Depth)
-        targetPosition.x = transform.position.x;
-
-    
-        
-        // 3. Clamp the Y (Vertical) and Z (Horizontal) positions
-        // Mathf.Clamp(value, min, max) ensures the value never leaves that range
+        targetPosition.x = transform.position.x; 
         targetPosition.y = Mathf.Clamp(targetPosition.y, minHeight, maxHeight);
         targetPosition.z = Mathf.Clamp(targetPosition.z, minZ, maxZ);
 
+        logicalPosition = Vector3.SmoothDamp(logicalPosition, targetPosition, ref currentVelocity, smoothTime);
 
+        // Calculate Combined Shake Power
+        float activePower = constantShakePower;
 
-        // 4. Smoothly move camera.
-        transform.position = Vector3.SmoothDamp(transform.position, targetPosition, ref currentVelocity, smoothTime );
+        if (currentShakeDuration > 0 && totalShakeDuration > 0)
+        {
+            // THE SMOOTHING Of Shake Over Time
+            // Calculate percentage of time remaining (1.0 down to 0.0)
+            float fadeFactor = currentShakeDuration / totalShakeDuration;
+
+            // Apply fade factor to the blast power
+            float fadedBlastPower = currentShakePower * fadeFactor;
+
+            // Compare the faded blast vs the constant rumble
+            activePower = Mathf.Max(constantShakePower, fadedBlastPower);
+
+            // Count down real time
+            currentShakeDuration -= Time.deltaTime;
+        }
+
+        // Apply Noise
+        Vector3 shakeOffset = Vector3.zero;
+        
+        if (activePower > 0)
+        {
+            float time = Time.time * shakeFrequency;
+            float x = (Mathf.PerlinNoise(noiseSeed, time) - 0.5f) * 2.2f;
+            float y = (Mathf.PerlinNoise(time, noiseSeed) - 0.5f) * 2.2f;
+            
+            shakeOffset = new Vector3(x, y, 0) * activePower;
+        }
+
+        transform.position = logicalPosition + shakeOffset;
     }
 }

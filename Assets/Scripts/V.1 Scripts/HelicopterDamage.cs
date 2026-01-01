@@ -4,25 +4,36 @@ using System.Collections;
 
 public class HelicopterDamage : MonoBehaviour
 {
-    // --- OLD MANAGER VARIABLE REMOVED FROM HERE --- 
-
     [Header("Helicopter Parts")]
     public GameObject tailSection;
     public GameObject fuselageSection;
     public GameObject mainBodySection;
 
     [Header("Visual Effects")]
-    public GameObject tailExplosionVFX;      
-    public GameObject fuselageExplosionVFX;  
-    public GameObject fatalExplosionVFX;     
+    public GameObject tailExplosionVFX;
+    public GameObject fuselageExplosionVFX;
+    public GameObject fatalExplosionVFX;
 
-    [Header("Persistent Body Damage")] 
-    public GameObject firstHitBodyVFX;       
-    public GameObject secondHitBodyVFX;      
+    [Header("Persistent Body Damage")]
+    public GameObject firstHitBodyVFX;
+    public GameObject secondHitBodyVFX;
+
+    [Header("Camera Shake")]
+    public CameraFollow cameraScript;
+
+    //SHAKE SETTINGS
+    [Tooltip("Shake intensity for normal balls")]
+    public float normalShakeDuration = 0.4f;
+    public float normalShakePower = 0.5f;
+
+    [Tooltip("Shake intensity for BOSS collision")]
+    public float bossShakeDuration = 0.8f;
+    public float bossShakePower = 1.5f;
+    // -----------------------------
 
     [Header("Audio")]
-    public AudioSource sfxSource;   
-    public AudioClip crashSound;    
+    public AudioSource sfxSource;
+    public AudioClip crashSound;
 
     [Header("Settings")]
     public float restartDelay = 3.0f;
@@ -32,32 +43,49 @@ public class HelicopterDamage : MonoBehaviour
 
     void Start()
     {
-        if (sfxSource == null)
-        {
-            sfxSource = GetComponent<AudioSource>();
-        }
+        if (sfxSource == null) sfxSource = GetComponent<AudioSource>();
 
-        // --- OLD FIND CODE REMOVED ---
-        // We don't need to look for anything here anymore.
-        // The RestartGame singleton is global, so we just call it when we need it.
+        if (cameraScript == null && Camera.main != null)
+        {
+            cameraScript = Camera.main.GetComponent<CameraFollow>();
+        }
     }
 
     private void OnCollisionEnter(Collision collision)
     {
         if (isDead) return;
 
-        if (!collision.gameObject.CompareTag("Ball") && !collision.gameObject.CompareTag("Boss"))
-        {
-            return;
-        }
+        //check tags
+        bool isBoss = collision.gameObject.CompareTag("Boss");
+        bool isBall = collision.gameObject.CompareTag("Ball");
 
+        if (!isBall && !isBoss) return;
+
+        // Play Sound
         if (sfxSource != null && crashSound != null)
         {
             sfxSource.PlayOneShot(crashSound);
         }
 
+        //TRIGGER CAMERA SHAKE
+        if (cameraScript != null)
+        {
+            if (isBoss)
+            {
+                // Trigger the VIOLENT shake settings
+                cameraScript.TriggerShake(bossShakeDuration, bossShakePower);
+            }
+            else
+            {
+                // Trigger the NORMAL shake settings
+                cameraScript.TriggerShake(normalShakeDuration, normalShakePower);
+            }
+        }
+        // --------------------------------------------
+
         hitCount++;
 
+        // Handle Damage Visuals
         if (hitCount == 1)
         {
             SpawnAndAttachVFX(tailExplosionVFX, tailSection);
@@ -82,6 +110,7 @@ public class HelicopterDamage : MonoBehaviour
         }
     }
 
+    // Spawn and attach VFX to the specified target part
     void SpawnAndAttachVFX(GameObject vfxPrefab, GameObject attachTarget)
     {
         if (vfxPrefab != null && attachTarget != null)
@@ -91,6 +120,7 @@ public class HelicopterDamage : MonoBehaviour
         }
     }
 
+    // Detach the specified part from the helicopter and apply physics
     void DetachPart(GameObject part)
     {
         if (part == null) return;
@@ -100,7 +130,7 @@ public class HelicopterDamage : MonoBehaviour
         rb.mass = 50f;
 
         Collider partCollider = part.GetComponent<Collider>();
-        if (partCollider != null) 
+        if (partCollider != null)
         {
             Collider[] mainColliders = GetComponentsInChildren<Collider>();
             foreach (Collider mainCol in mainColliders)
@@ -118,18 +148,15 @@ public class HelicopterDamage : MonoBehaviour
     {
         isDead = true;
         Debug.Log("GAME OVER");
-        
+
         yield return new WaitForSeconds(restartDelay);
 
-        // --- NEW LOGIC ---
-        // We talk directly to the global RestartGame script
         if (RestartGame.instance != null)
         {
             RestartGame.instance.TriggerGameOver();
         }
         else
         {
-            // Fallback: Just restart if the Manager is missing
             Debug.LogWarning("RestartGame instance not found. Reloading scene...");
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }

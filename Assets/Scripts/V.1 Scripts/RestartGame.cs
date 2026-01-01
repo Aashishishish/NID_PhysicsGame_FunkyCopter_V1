@@ -3,6 +3,8 @@ using UnityEngine.SceneManagement;
 using TMPro; 
 using UnityEngine.UI; // REQUIRED for accessing Buttons
 
+// Scene Management 
+
 public class RestartGame : MonoBehaviour
 {
     public static RestartGame instance;
@@ -33,15 +35,15 @@ public class RestartGame : MonoBehaviour
     {
         Time.timeScale = 1f; 
 
-        // 1. Find the Panel
+        // Find the Panel
         gameOverPanel = GameObject.Find("GameOverPanel");
 
         if (gameOverPanel != null)
         {
-            // 2. Find the Text
+            // Find the Text
             finalTimeText = gameOverPanel.GetComponentInChildren<TextMeshProUGUI>();
 
-            // 3. AUTO-WIRE THE BUTTONS (The Fix)
+            // AUTO-WIRE THE BUTTONS
             // We look for the buttons inside the panel by their specific names.
             // This replaces the manual "On Click" drag-and-drop.
             
@@ -65,7 +67,7 @@ public class RestartGame : MonoBehaviour
                 menuBtn.onClick.AddListener(ToMainMenu);
             }
 
-            // 4. Hide Panel
+            // Hide Panel
             gameOverPanel.SetActive(false); 
         }
     }

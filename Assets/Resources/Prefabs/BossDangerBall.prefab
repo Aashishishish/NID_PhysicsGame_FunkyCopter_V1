@@ -340,6 +340,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossBehavior
   bossExplosionVFX: {fileID: 1804206099813350, guid: 33d38a441b821ec4dae564fd257551e2, type: 3}
+  rumbleIntensity: 0.2
+  explosionIntensity: 1
+  explosionDuration: 2
 --- !u!82 &-7512268443836101748
 AudioSource:
   m_ObjectHideFlags: 0
